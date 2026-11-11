@@ -305,5 +305,5 @@ hi Type                       ctermfg=11
 augroup FiletypeOverrides
     autocmd!
     autocmd BufRead,BufNewFile *.vp setlocal filetype=systemverilog
-    autocmd FileType asciidoc setlocal filetype=text
+    autocmd BufRead,BufNewFile *.adoc,*.asciidoc setlocal filetype=text
 augroup END
