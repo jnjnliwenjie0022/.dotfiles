@@ -322,6 +322,7 @@ git config --global https.proxy "http://cache1:3128"
 git config --global push.default simple
 git config --global pull.rebase true
 git config --global fetch.prune true
+git config --global advice.pushNonFFCurrent false
 # - ref: https://andrewlock.net/working-with-stacked-branches-in-git-is-easier-with-update-refs/
 git config --global alias.wt "worktree"
 git config --global alias.root 'rev-parse --show-toplevel'
