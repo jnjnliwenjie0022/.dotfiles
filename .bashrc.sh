@@ -310,7 +310,15 @@ stty start undef
 # "\C-m" is sames as EOL
 #}}}
 #{{{ git config
-git() { if [[ $@ == "pull" ]]; then command echo "Instead of pull, using > git fetch --all -p && git rebase"; else command git "$@"; fi; }
+git() {
+  if [[ $@ == "pull" ]]; then
+    echo "Instead of pull, using > git fetch --all -p && git rebase"
+  elif [[ $1 == "push" && $@ != *--force-with-lease* ]]; then
+    echo "Instead of push, using > git push --force-with-lease"
+  else
+    command git "$@"
+  fi
+}
 git config --global core.editor "vim"
 git config --global core.pager "less -S"
 # - ref: https://www.youtube.com/watch?v=aolI_Rz0ZqY&t=905s
@@ -322,7 +330,6 @@ git config --global https.proxy "http://cache1:3128"
 git config --global push.default simple
 git config --global pull.rebase true
 git config --global fetch.prune true
-git config --global advice.pushNonFFCurrent false
 # - ref: https://andrewlock.net/working-with-stacked-branches-in-git-is-easier-with-update-refs/
 git config --global alias.wt "worktree"
 git config --global alias.root 'rev-parse --show-toplevel'
