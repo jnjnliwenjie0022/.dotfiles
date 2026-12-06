@@ -312,9 +312,9 @@ stty start undef
 #{{{ git config
 git() {
   if [[ $@ == "pull" ]]; then
-    echo "Instead of pull, using > git fetch --all -p && git rebase"
+    echo "Instead of pull, using $ git fetch --all -p && git rebase"
   elif [[ $1 == "push" && $@ != *--force-with-lease* ]]; then
-    echo "Instead of push, using > git push --force-with-lease"
+    echo "Instead of push, using $ git push --force-with-lease"
   else
     command git "$@"
   fi
