@@ -374,9 +374,11 @@ git config --global mergetool.prompt false
 # $ git df --stat <commit_id>
 # $ git df --stat <commit_id> <commit_id>
 git config --global alias.df "difftool"
-git config --global diff.tool vimdiff
+git config --global diff.tool nvimdiff
+#git config --global diff.tool vimdiff
 git config --global diff.algorithm myers
 git config --global difftool.prompt false
+git config --global difftool.trustExitCode true
 mm() {
     remote_branch=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo '');
     [ -z "${remote_branch}" ] && remote_branch="{L}"
