@@ -9,7 +9,7 @@ require('harpoon')
 local ok, ai = pcall(require, "ai_visual")
 if ok then
   ai.setup({
-    cmd = { "claude", "-p" },  -- 依你的 CLI 調整
+    cmd = { "claude", "-p", "--tools=Read,Grep,Glob", "--strict-mcp-config" },  -- 依你的 CLI 調整
     keymap = "<leader>av",
   })
 end
