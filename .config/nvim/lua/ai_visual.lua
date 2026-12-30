@@ -5,13 +5,18 @@
 local M = {}
 
 M.config = {
+  -- 所有快捷鍵, 設為 false 可停用
+  keymaps = {
+    run = "<leader>av", -- visual mode: 改寫選取範圍
+    submit = "<CR>", -- 輸入視窗 normal mode: 送出 (:w 也可以)
+    close = "q", -- 輸入視窗 normal mode: 取消輸入
+  },
   -- 要執行的指令。請依你使用的 CLI 調整
   -- 只開放讀取類工具, 也不載入 MCP, 所以 AI 能讀檔但不能改檔或執行指令
   cmd = { "claude", "-p", "--tools=Read,Grep,Glob", "--strict-mcp-config" },
   -- "stdin": prompt 從 stdin 傳入; "arg": prompt 附加成最後一個參數
   input = "stdin",
   timeout = 120000, -- ms
-  keymap = "<leader>av", -- visual mode 的快捷鍵, 設為 false 可自行綁定
   context_lines = 100, -- 附上選取範圍前後各幾行, 0 為不附
   status = "Implementing", -- 處理中顯示在選取範圍上下的文字, 設為 false 可關閉
 }
@@ -122,28 +127,42 @@ local function build_prompt(sel, instruction, path)
   return table.concat(out, "\n")
 end
 
--- 多行輸入視窗: :w 或 normal mode 的 <CR> 送出, q 取消
+-- 多行輸入視窗: :w 或 keymaps.submit 送出, keymaps.close 取消
 -- cb 只會呼叫一次, 取消時傳入 nil
 local function open_input(cb)
+  local keys = M.config.keymaps
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].buftype = "acwrite" -- 讓 :w 觸發 BufWriteCmd
   vim.bo[buf].bufhidden = "wipe"
   vim.api.nvim_buf_set_name(buf, "ai_visual://prompt/" .. buf)
 
-  local width = math.max(math.min(80, vim.o.columns - 4), 1)
-  local height = math.max(math.min(8, vim.o.lines - 5), 1)
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    width = width,
-    height = height,
-    row = math.max(math.floor((vim.o.lines - height) / 2) - 1, 0),
-    col = math.max(math.floor((vim.o.columns - width) / 2) - 1, 0),
+  -- 佔滿整個編輯器, 扣掉邊框 (上下左右各 1) 與命令列
+  local function full_size()
+    return {
+      relative = "editor",
+      width = math.max(vim.o.columns - 2, 1),
+      height = math.max(vim.o.lines - vim.o.cmdheight - 2, 1),
+      row = 0,
+      col = 0,
+    }
+  end
+  local win = vim.api.nvim_open_win(buf, true, vim.tbl_extend("force", full_size(), {
     style = "minimal",
     border = "rounded",
-    title = " AI Visual ",
-    footer = " :w / <CR> 送出, q 取消 ",
-  })
+    title = " Prompt",
+    footer = (" :w%s 送出, %s 取消 "):format(keys.submit and " / " .. keys.submit or "", keys.close or ":q!"),
+  }))
   vim.wo[win].wrap = true
+
+  -- 終端機大小改變時跟著調整, 視窗關閉後自動移除
+  vim.api.nvim_create_autocmd("VimResized", {
+    callback = function()
+      if not vim.api.nvim_win_is_valid(win) then
+        return true
+      end
+      vim.api.nvim_win_set_config(win, full_size())
+    end,
+  })
 
   local finished = false
   local function finish(text)
@@ -174,8 +193,12 @@ local function open_input(cb)
       end
     end,
   })
-  vim.keymap.set("n", "<CR>", submit, { buffer = buf })
-  vim.keymap.set("n", "q", function() finish(nil) end, { buffer = buf, nowait = true })
+  if keys.submit then
+    vim.keymap.set("n", keys.submit, submit, { buffer = buf })
+  end
+  if keys.close then
+    vim.keymap.set("n", keys.close, function() finish(nil) end, { buffer = buf, nowait = true })
+  end
   vim.cmd.startinsert()
 end
 
@@ -361,16 +384,13 @@ function M.cancel()
   vim.notify("ai_visual: 已取消")
 end
 
-function M.setup(opts)
-  M.config = vim.tbl_deep_extend("force", M.config, opts or {})
-  vim.api.nvim_create_user_command("AIVisualCancel", M.cancel, {})
-  if M.config.keymap then
-    -- ":<C-u>" 會先離開 visual mode, 讓 '< '> 標記生效
-    vim.keymap.set("x", M.config.keymap, ":<C-u>lua require('ai_visual').run()<CR>", {
-      silent = true,
-      desc = "AI rewrite visual selection",
-    })
-  end
+vim.api.nvim_create_user_command("AIVisualCancel", M.cancel, {})
+if M.config.keymaps.run then
+  -- ":<C-u>" 會先離開 visual mode, 讓 '< '> 標記生效
+  vim.keymap.set("x", M.config.keymaps.run, ":<C-u>lua require('ai_visual').run()<CR>", {
+    silent = true,
+    desc = "AI rewrite visual selection",
+  })
 end
 
 return M
