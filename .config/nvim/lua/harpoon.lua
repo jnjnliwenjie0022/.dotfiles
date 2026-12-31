@@ -50,16 +50,17 @@ local function open_harpoon_win()
     state.parent_win = vim.api.nvim_get_current_win()
 
     local buf = vim.fn.bufadd(get_harpoon_file())
-    local width = math.floor(vim.o.columns)
-    local height = math.floor(vim.o.lines)
-    local row = math.floor((vim.o.lines - height) / 2)
-    local col = math.floor((vim.o.columns - width) / 2)
+    -- keep the command line visible: reserve its rows and the border (2 cells)
+    local border = 2
+    local cmdline_height = math.max(vim.o.cmdheight, 1)
+    local width = math.max(vim.o.columns - border, 1)
+    local height = math.max(vim.o.lines - cmdline_height - border, 1)
     state.harpoon_win = vim.api.nvim_open_win(buf, true, {
         relative = 'editor',
         width = width,
         height = height,
-        row = row,
-        col = col,
+        row = 0,
+        col = 0,
         style = 'minimal',
         border = 'rounded',
         title = ' Harpoon ',
@@ -70,9 +71,9 @@ local function open_harpoon_win()
     vim.keymap.set('n', 'q', close_harpoon_win, { buffer = buf, silent = true })
     vim.keymap.set('n', '<Esc>', close_harpoon_win, { buffer = buf, silent = true })
 
-    -- disable command line
+    -- disable command-line window and Ex mode (':' stays available)
     local o = { buffer = buf, silent = true, nowait = true }
-    for _, lhs in ipairs({ ':', 'q:', 'Q', 'gQ' }) do
+    for _, lhs in ipairs({ 'q:', 'Q', 'gQ' }) do
         vim.keymap.set({ 'n', 'x' }, lhs, '<Nop>', o)
     end
 
